@@ -24,7 +24,7 @@ mod text;
 mod timeline;
 
 pub use backup::{backup_store, restore_store};
-pub use encryption::{DatabaseEncryptionKey, database_encryption_key, encrypt_plaintext_database, set_database_encryption_key};
+pub use encryption::{DatabaseEncryptionKey, database_encryption_key, encrypt_plaintext_database, open_connection, set_database_encryption_key};
 #[cfg(not(feature = "testing"))]
 pub(crate) use catalog::ThreadReferenceTarget;
 pub use catalog::initialize_session_catalog;

@@ -114,7 +114,7 @@ fn apply_key(connection: &Connection, key: &DatabaseEncryptionKey) -> Result<()>
 }
 
 /// Open a connection and apply the configured key (if any).
-pub(crate) fn open_connection(path: &Path, flags: OpenFlags) -> Result<Connection> {
+pub fn open_connection(path: &Path, flags: OpenFlags) -> Result<Connection> {
     let connection = Connection::open_with_flags(path, flags).map_err(storage)?;
     if let Some(key) = database_encryption_key() {
         apply_key(&connection, &key)?;
