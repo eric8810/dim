@@ -1,6 +1,6 @@
 use super::reclaim::Reclaimed;
 use dim_agent_runtime::{AgentError, ExternalProgress, Result, panic_message};
-use rusqlite::{Connection, OpenFlags, OptionalExtension};
+use rusqlite::{Connection, OptionalExtension};
 use rutis::host::{CtxHost, ErrorKind, FiberState};
 use rutis::{Ctx, Plugin};
 use rutis_bridge::session::{
@@ -1469,11 +1469,7 @@ impl Readers {
     }
 }
 fn reader_connection(path: &Path) -> Result<Connection> {
-    let connection = Connection::open_with_flags(
-        path,
-        OpenFlags::SQLITE_OPEN_READ_ONLY | OpenFlags::SQLITE_OPEN_NO_MUTEX,
-    )
-    .map_err(storage)?;
+    let connection = super::encryption::open_read_only(path)?;
     connection
         .busy_timeout(Duration::from_secs(5))
         .map_err(storage)?;
@@ -1868,7 +1864,7 @@ impl SqliteStorage {
         let migration_heartbeat = prepared.heartbeat;
         let mut migrated = prepared.migrated;
         migration_progress.cancel().checkpoint()?;
-        let mut connection = Connection::open(&path).map_err(storage)?;
+        let mut connection = super::encryption::open_default(&path)?;
         let opening_progress = &migration_progress;
         opening_progress.watch(&mut connection)?;
         functions(&connection)?;
@@ -2023,11 +2019,7 @@ impl SqliteStorage {
         if !path.try_exists().map_err(storage)? {
             return Ok(None);
         }
-        let connection = Connection::open_with_flags(
-            path,
-            OpenFlags::SQLITE_OPEN_READ_ONLY | OpenFlags::SQLITE_OPEN_NO_MUTEX,
-        )
-        .map_err(storage)?;
+        let connection = super::encryption::open_read_only(path)?;
         connection.execute_batch("BEGIN").map_err(storage)?;
         if schema(&connection)?.is_empty() {
             return Ok(None);
@@ -2055,11 +2047,7 @@ impl SqliteStorage {
                 path.display()
             )));
         }
-        let connection = Connection::open_with_flags(
-            &path,
-            OpenFlags::SQLITE_OPEN_READ_ONLY | OpenFlags::SQLITE_OPEN_NO_MUTEX,
-        )
-        .map_err(storage)?;
+        let connection = super::encryption::open_read_only(&path)?;
         functions(&connection)?;
         connection
             .busy_timeout(Duration::from_secs(5))
@@ -2385,7 +2373,7 @@ impl SqliteStorage {
         let path = self.path.clone();
         tokio::task::spawn_blocking(move || {
             let _admitted = admitted;
-            let mut connection = Connection::open(&path).map_err(storage)?;
+            let mut connection = super::encryption::open_default(&path)?;
             connection.busy_handler(Some(busy)).map_err(storage)?;
             connection
                 .pragma_update(None, "wal_autocheckpoint", 0)
@@ -2739,7 +2727,7 @@ pub fn vacuum_store(path: PathBuf) -> Result<Vacuumed> {
         )));
     }
     super::binding::needs_binding(&path, None)?;
-    let mut connection = Connection::open(&path).map_err(storage)?;
+    let mut connection = super::encryption::open_default(&path)?;
     connection
         .busy_timeout(Duration::from_secs(5))
         .map_err(storage)?;

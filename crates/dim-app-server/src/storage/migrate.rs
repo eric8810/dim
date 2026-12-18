@@ -631,11 +631,7 @@ fn verify_installed_database(
     fault: Option<fn(&str) -> Result<()>>,
     progress: &MigrationProgress,
 ) -> Result<()> {
-    let mut check = Connection::open_with_flags(
-        path,
-        OpenFlags::SQLITE_OPEN_READ_ONLY | OpenFlags::SQLITE_OPEN_NO_MUTEX,
-    )
-    .map_err(error)?;
+    let mut check = super::encryption::open_connection(path, OpenFlags::SQLITE_OPEN_READ_ONLY | OpenFlags::SQLITE_OPEN_NO_MUTEX)?;
     progress.watch(&mut check)?;
     check.busy_timeout(Duration::from_secs(5)).map_err(error)?;
     functions(&check)?;
@@ -1504,11 +1500,7 @@ fn format_needing_offline_migration(path: &Path) -> Result<Option<u32>> {
     if !path.is_file() {
         return Ok(None);
     }
-    let probe = Connection::open_with_flags(
-        path,
-        OpenFlags::SQLITE_OPEN_READ_ONLY | OpenFlags::SQLITE_OPEN_NO_MUTEX,
-    )
-    .map_err(error)?;
+    let probe = super::encryption::open_connection(path, OpenFlags::SQLITE_OPEN_READ_ONLY | OpenFlags::SQLITE_OPEN_NO_MUTEX)?;
     probe.busy_timeout(Duration::from_secs(5)).map_err(error)?;
     functions(&probe)?;
     probe.execute_batch("BEGIN").map_err(error)?;
@@ -1644,11 +1636,7 @@ fn migrate_store_run(
 
     let before_bytes = store_bytes(path);
     let (from, source_fk_violations) = {
-        let mut source = Connection::open_with_flags(
-            path,
-            OpenFlags::SQLITE_OPEN_READ_ONLY | OpenFlags::SQLITE_OPEN_NO_MUTEX,
-        )
-        .map_err(error)?;
+        let mut source = super::encryption::open_connection(path, OpenFlags::SQLITE_OPEN_READ_ONLY | OpenFlags::SQLITE_OPEN_NO_MUTEX)?;
         progress.watch(&mut source)?;
         source.busy_timeout(Duration::from_secs(5)).map_err(error)?;
         functions(&source)?;
@@ -1689,7 +1677,7 @@ fn migrate_store_run(
     };
 
     if from >= FORMAT_BEFORE_CONTENT_COMPRESSION {
-        let mut upgraded = Connection::open(path).map_err(error)?;
+        let mut upgraded = super::encryption::open_default(path)?;
         progress.watch(&mut upgraded)?;
         functions(&upgraded)?;
         upgraded
@@ -1743,7 +1731,7 @@ fn migrate_store_run(
         if source_wal.is_file() {
             copy_staging_and_sync(&source_wal, &wal_path(&staging_v61), progress)?;
         }
-        let mut staged = Connection::open(&staging_v61).map_err(error)?;
+        let mut staged = super::encryption::open_default(&staging_v61)?;
         progress.watch(&mut staged)?;
         functions(&staged)?;
         staged.busy_timeout(Duration::from_secs(5)).map_err(error)?;
@@ -1770,7 +1758,7 @@ fn migrate_store_run(
         path
     };
 
-    let mut dest = Connection::open(&staging_v62).map_err(error)?;
+    let mut dest = super::encryption::open_default(&staging_v62)?;
     progress.watch(&mut dest)?;
     functions(&dest)?;
     dest.busy_timeout(Duration::from_secs(5)).map_err(error)?;
@@ -1805,11 +1793,7 @@ fn migrate_store_run(
         .map_err(error)?;
 
     let (events_copied, content_copied, arrays_copied, snapshots_copied) = {
-        let mut src = Connection::open_with_flags(
-            v61_source_path,
-            OpenFlags::SQLITE_OPEN_READ_ONLY | OpenFlags::SQLITE_OPEN_NO_MUTEX,
-        )
-        .map_err(error)?;
+        let mut src = super::encryption::open_connection(v61_source_path, OpenFlags::SQLITE_OPEN_READ_ONLY | OpenFlags::SQLITE_OPEN_NO_MUTEX)?;
         progress.watch(&mut src)?;
         src.busy_timeout(Duration::from_secs(5)).map_err(error)?;
         functions(&src)?;

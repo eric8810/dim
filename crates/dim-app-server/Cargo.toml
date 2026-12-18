@@ -108,6 +108,7 @@ dim-client.workspace = true
 libc = "0.2.189"
 
 [features]
+sqlcipher = ["rusqlite/bundled-sqlcipher-vendored-openssl"]
 # Hooks that race flow tests use to hold an operation open.
 testing = ["dim-agent-runtime/testing"]
 embedded-web = []

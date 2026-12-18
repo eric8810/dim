@@ -193,7 +193,7 @@ pub fn backup_store(database: PathBuf, destination: PathBuf) -> Result<()> {
         )));
     }
     super::binding::needs_binding(&database, None)?;
-    let connection = Connection::open(&database).map_err(error)?;
+    let connection = super::encryption::open_default(&database)?;
     validate(&connection)?;
     let staging = stage(&destination)?;
     let snapshot = staging.path().join("snapshot.sqlite");
@@ -265,7 +265,7 @@ pub fn restore_store(archive: PathBuf, destination: PathBuf) -> Result<()> {
         return Err(error("Backup database checksum mismatch"));
     }
     let connection =
-        Connection::open_with_flags(&database, OpenFlags::SQLITE_OPEN_READ_ONLY).map_err(error)?;
+        super::encryption::open_connection(&database, OpenFlags::SQLITE_OPEN_READ_ONLY)?;
     validate(&connection)?;
     let mut remaining = owned(&connection)?;
     for entry in manifest.files {

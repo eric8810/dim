@@ -1,6 +1,5 @@
 use super::{SqliteStorage, SqliteTimelineStore, sqlite};
 use dim_agent_runtime::{AgentError, Result, Timeline, TimelineKey, TimelineStore};
-use rusqlite::{Connection, OpenFlags};
 use rutis::host::CtxHost;
 use std::{
     collections::BTreeMap,
@@ -63,11 +62,7 @@ fn require_unowned(path: &Path) -> Result<()> {
 }
 
 fn require_current_format(path: &Path) -> Result<()> {
-    let connection = Connection::open_with_flags(
-        path,
-        OpenFlags::SQLITE_OPEN_READ_ONLY | OpenFlags::SQLITE_OPEN_NO_MUTEX,
-    )
-    .map_err(storage)?;
+    let connection = super::encryption::open_read_only(path)?;
     connection
         .busy_timeout(Duration::from_secs(5))
         .map_err(storage)?;
